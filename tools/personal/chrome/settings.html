@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planr · Chrome 설정</title>
+<link rel="stylesheet" href="settings.css">
+<main>
+  <h1>Planr · Chrome 설정</h1>
+  <form id="settings">
+    <label><input id="collect" type="checkbox"> 이 프로필의 활동 기록</label>
+    <label><input id="restrict" type="checkbox"> 이 프로필에서 YouTube 주간 계획 적용</label>
+    <label>기록에서 제외할 도메인<textarea id="excludedHosts" placeholder="example.com"></textarea></label>
+    <fieldset>
+      <legend>YouTube 주간 계획 · 한국시간</legend>
+      <label>시작일<input id="start" type="date"></label>
+      <label>종료일 (포함)<input id="end" type="date"></label>
+      <label>승인한 영상 URL 또는 ID<textarea id="videos"></textarea></label>
+      <label>제외할 영상 URL 또는 ID<textarea id="excluded"></textarea></label>
+      <label>승인한 채널 ID<textarea id="channels"></textarea></label>
+      <label>승인한 주제 태그<textarea id="topics"></textarea></label>
+      <label>확인한 영상·주제 목록 JSON<textarea id="catalog" placeholder='[{"id":"VIDEO_ID","channel":"UC…","tags":["robotics"]}]'></textarea></label>
+    </fieldset>
+    <button>설정 저장</button>
+  </form>
+  <div>
+    <button id="export">활동 요약 내보내기</button>
+    <button id="clear">활동 기록 지우기</button>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<script src="policy.js"></script>
+<script src="settings.js"></script>
+</html>

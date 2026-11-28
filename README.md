@@ -231,3 +231,32 @@ ChatGPT 클라우드의 Planner 조회는 별도 인증이 필요하며 아직 �
 문서는 `src/lib/visionPlanMetrics.cjs`로 검증한다. 이 파일은 Vision Board의 `dist/plan-metrics.js`와 같은 버전을 유지해야 한다. HTTP 요청은 2.2MB로 제한한다. `expectedRevision`과 UUID `requestId`를 사용하며 신규 행의 유일 키와 기존 행의 revision 접두어 조건부 UPDATE로 동시 쓰기를 차단한다. 이전 문서는 서버에 한 세대 보관한다. 큰 문서 자체를 비교 URL에 포함하지 않는다. 충돌은 409, 재시도는 같은 requestId로 멱등 처리한다.
 
 추가 검사: `node tests/visionPlanStore.test.cjs` 및 `node tests/visionTaskSync.test.cjs`. 기존 `plannerAssistant.test.cjs`, `assistantApi.test.cjs`, `npm run build`도 실행한다.
+
+## 개인 도구
+
+PC의 Planner 헤더에서 **개인 도구**를 엽니다. 가계부는 이 브라우저에서만 저장합니다. 백업은 JSON 파일이며, 가져올 때 같은 ID의 현재 기록을 우선합니다.
+
+Chrome 활동과 YouTube 제한은 독립적으로 켤 수 있습니다. 대상 프로필의 `chrome://extensions`에서 개발자 모드를 켜고 `tools/personal/chrome`을 압축해제된 확장으로 로드합니다. 확장 설정에서 원하는 기능을 선택합니다. 주간 계획의 마지막 날짜는 한국시간 기준으로 포함됩니다. 채널 ID 또는 확인한 영상·주제 목록을 직접 입력합니다. `subscription-seed.json`의 표시명은 채널 ID 확인용 참고 자료입니다.
+
+Chrome 상세 기록은 프로필에 최대 7일간 저장됩니다. 내보낸 요약에는 도메인과 시간만 포함됩니다. 이 파일을 개인 도구에서 가져오면 날짜별 타임라인에 표시합니다. Windows 전경 앱을 수집하려면 사용자 세션에서 다음 스크립트를 실행합니다.
+
+~~~powershell
+.\tools\personal\windows-activity.ps1 -DataDirectory "$env:LOCALAPPDATA\PlanrActivity"
+.\tools\personal\windows-activity.ps1 -DataDirectory "$env:LOCALAPPDATA\PlanrActivity" -Export "$env:USERPROFILE\Downloads\planr-windows.json"
+~~~
+
+Idea Lab은 Planner와 워커를 같은 기기에서 실행합니다. 두 프로세스에 같은 전용 `PLANR_IDEAS_DIR`을 지정합니다. Next.js는 루프백에만 바인딩합니다. 운영 환경의 계정 인증값을 사용하지 않아도 로컬 기능을 실행할 수 있습니다.
+
+~~~powershell
+$env:PLANR_IDEAS_DIR = "$env:LOCALAPPDATA\PlanrIdeas"
+npm run dev -- --hostname 127.0.0.1
+~~~
+
+~~~powershell
+$env:PLANR_IDEAS_DIR = "$env:LOCALAPPDATA\PlanrIdeas"
+node tools/personal/idea-worker.mjs
+~~~
+
+로컬 Ollama 모델을 설치한 경우 워커에서 `PLANR_IDEAS_OLLAMA_MODEL`에 모델 이름을 지정하면 한국어 분석을 생성합니다. 모델 설정이 비어 있으면 기본 실험 양식을 채웁니다. 미리보기는 입력을 이스케이프한 HTML 체크리스트입니다. 결과 새로고침으로 상태를 확인하고, 날짜별 작업물이 필요 없어지면 목록에서 삭제합니다.
+
+기존 Task 분류의 등본·초본, 전입신고, 여권 발급은 정부24 확인 자료를 할 일 아래에서 바로 보여줍니다. 해당 자료 범위 밖의 항목은 확인 필요 상태로 표시합니다.

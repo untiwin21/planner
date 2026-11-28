@@ -1,0 +1,8 @@
+:root { font: 15px/1.5 system-ui, sans-serif; color: #1d2939; background: #f6f7fb; }
+main { min-width: 340px; max-width: 560px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.25rem; }
+form, fieldset, label:has(textarea), label:has([type=date]) { display: grid; gap: 6px; }
+form, fieldset { gap: 12px; }
+fieldset { border: 1px solid #bbc3d4; }
+textarea, [type=date], button { font: inherit; padding: 5px 8px; }
+button { margin: 6px 0; cursor: pointer; }

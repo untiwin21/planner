@@ -1,0 +1,12 @@
+{
+  "status": "display-names-only",
+  "note": "스크린샷 전사. 모든 채널의 ID는 미확인 상태이며 승인 목록과 연결되지 않습니다.",
+  "groups": {
+    "독서·글쓰기·인문": ["너진똑 NJT BOOK", "글토크", "이지영 [Leejiyoun…]", "BZCF | 비즈까페", "MOCA 이청아"],
+    "커뮤니케이션·심리·자기관리": ["오너스 OWNOS", "가자스라", "장동선의 궁금한 뇌", "희렌최널 Hirenze", "심리학 고양이", "지숙", "티벳동생", "정신과의사 뇌부자…", "성공한스푼", "next chapter", "PerceptionKey 퍼…", "강지영의 동그라미"],
+    "운동·영양·건강": ["어썸블리스 Awes…", "에일린 mind yoga", "김성환헬스유튜브 …", "아모띠 amotti", "Nutrition Made S…", "pigmie", "Bryan Johnson", "Luca Sacchetto", "Allright24_박재훈", "한스 HANS"],
+    "비즈니스·경제·커리어": ["고재영", "EO Korea", "큰손 노희영", "애드(ED)", "세프이원일", "Leila Hormozi", "슈카월드", "토스"],
+    "라이프스타일·일상·문화·오락": ["Juns Bistro 준스 …", "맛피자", "바티토 BATTITO", "차유하 Yuha Cha", "희야기 | HeeChan", "제이현 ehyunje", "강레오 강레오", "뿡느", "채린라벨 Cherry …", "우연 WOOYEON", "이연LEEYEON", "덱스101", "나니까 NANNIKA", "왓섭쿠", "오늘의 주우재", "정민", "터틀이주미", "ProjectMaria", "JunZhe Koh", "Travis S"],
+    "과학·기술 및 미분류": ["에스오디 SOD", "비치키", "Master Choi"]
+  }
+}

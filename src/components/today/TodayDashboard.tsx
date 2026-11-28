@@ -1,5 +1,7 @@
 'use client'
 
+import { TaskResearch } from '@/components/personal/TaskResearch'
+import { ActivityTimeline } from '@/components/personal/ActivityPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Ban,
@@ -1412,6 +1414,7 @@ export function TodayDashboard({
               <History size={13} /> 지난 시간 기록
             </button>
           </div>
+          <ActivityTimeline date={date} />
           <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
             <div className="sticky top-0 z-40 ml-14 mr-3 grid grid-cols-2 border-b border-[var(--border)] bg-white/95 backdrop-blur-sm">
               <div className="py-2 text-center text-[11px] font-bold text-[var(--purple-text)]">PLAN</div>
@@ -1928,6 +1931,8 @@ export function TodayDashboard({
                           </div>
                         </>
                       )}
+
+                      <TaskResearch task={task} />
 
                       {isExpanded && (
                         <div className="mb-1 ml-[26px] mr-1 border-l-2 border-[var(--border)] pl-2">
