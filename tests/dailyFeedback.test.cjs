@@ -77,6 +77,8 @@ const snapshot = { days: [{ date: ds, note: 'actual notes', tasks: [{ text: 'Stu
     if (name === '@supabase/supabase-js') return { createClient: () => { dbCalls++; return {} } }
     if (name === '@/lib/dailyFeedback') return { ...lib, claimFeedback: async () => null }
     if (name === '@/lib/plannerAssistant') return { createAssistantRunner: () => {} }
+    if (name === '@/lib/activitySummary') return compile('src/lib/activitySummary.ts')
+    if (name === '@/lib/taskResearch') return compile('src/lib/taskResearch.ts')
     return require(name)
   })
   const request = (token = '', query = '') => new Request('https://planner.test/api/cron/feedback' + query, { headers: { Authorization: `Bearer ${token}` } })

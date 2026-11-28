@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export function useDeviceRecords<T>(key: string, empty: T) {
   const [records, setRecords] = useState<T>(empty)
@@ -26,7 +26,7 @@ export function useDeviceRecords<T>(key: string, empty: T) {
     return () => window.removeEventListener('storage', onStorage)
   }, [key, empty])
 
-  function change(update: (current: T) => T) {
+  const change = useCallback((update: (current: T) => T) => {
     if (!ready) return false
     try {
       const raw = localStorage.getItem(key)
@@ -40,6 +40,6 @@ export function useDeviceRecords<T>(key: string, empty: T) {
       setError('이 기기에 저장하지 못했습니다. 저장 공간과 입력을 확인해 주세요.')
       return false
     }
-  }
+  }, [key, empty, ready])
   return { records, ready, error, change }
 }

@@ -1,6 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { createAssistantRunner } from '@/lib/plannerAssistant'
+import { readActivityTotals } from '@/lib/activitySummary'
+import { runTaskResearch, safeResearchTitle } from '@/lib/taskResearch'
+import type { Task } from '@/types'
 import { claimFeedback, generateFeedback, saveDailyFeedback } from '@/lib/dailyFeedback'
 
 export const runtime = 'nodejs'
@@ -28,7 +31,22 @@ export async function GET(request: Request) {
     finish = await claimFeedback(db, owner, date, now.getTime())
     if (!finish) return reply({ saved: false, skipped: 'already_attempted_today' })
     const run = createAssistantRunner(db, owner, undefined, true)
-    const result = await saveDailyFeedback(run, date, asOf, input => generateFeedback(input, apiKey, process.env.PLANNER_FEEDBACK_MODEL ?? 'gpt-4.1-mini'))
+    const activity = await readActivityTotals(db, owner, date).catch(() => undefined)
+    const research = async () => {
+      if (process.env.PLANNER_ENABLE_WEB_RESEARCH !== '1') return
+      const snapshot = await run('planner_read', { from: date, to: date }) as { days?: Array<{ date: string; tasks: Task[] }> }
+      const tasks = snapshot.days?.find(day => day.date === date)?.tasks ?? []
+      for (const task of tasks.filter(item => safeResearchTitle(item)).slice(0, 8)) {
+        const result = await runTaskResearch(db, owner, task, date, apiKey, true)
+        if (!['cached', 'needs_input'].includes(result.status)) break
+      }
+    }
+    const [feedback] = await Promise.allSettled([
+      saveDailyFeedback(run, date, asOf, input => generateFeedback(input, apiKey, process.env.PLANNER_FEEDBACK_MODEL ?? 'gpt-4.1-mini'), activity),
+      research(),
+    ])
+    if (feedback.status === 'rejected') throw feedback.reason
+    const result = feedback.value
     await finish(result.saved ? 'saved' : 'skipped')
     return reply(result)
   } catch {

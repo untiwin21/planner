@@ -1,4 +1,5 @@
 import type { Task } from '@/types'
+import { ResearchPreview } from './ResearchPreview'
 
 const gov = 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD='
 const sources = [
@@ -31,10 +32,11 @@ const sources = [
   },
 ]
 
-export function TaskResearch({ task }: { task: Task }) {
+export function TaskResearch({ task, date }: { task: Task; date: string }) {
   if (task.category_name.trim().toLowerCase() !== 'task' || task.done || task.discarded || task.deleted_at || task.actual_only) return null
   const matched = sources.filter(source => source.matches.test(task.text))
   const guide = matched.length === 1 ? matched[0] : null
+  if (!guide) return <ResearchPreview key={task.id + ':' + task.text} id={task.id} date={date} />
   return (
     <details className="mr-2 flex-1 rounded-lg border border-[var(--border)] bg-white p-2 text-sm">
       <summary className="cursor-pointer font-medium">비서 조사 · {guide ? '공식 안내 확인' : '사용자 확인 필요'}</summary>

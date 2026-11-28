@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { ActivitySync } from '@/components/personal/ActivitySync'
 import { AuthGate } from '@/components/auth/AuthGate'
 import { TaskExecutionLayer } from '@/components/today/TaskExecutionLayer'
 import { TimelineOverlapLayout } from '@/components/today/TimelineOverlapLayout'
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <AuthGate>{children}</AuthGate>
+        <AuthGate><ActivitySync />{children}</AuthGate>
         <TimelineOverlapLayout />
         <TaskExecutionLayer />
       </body>

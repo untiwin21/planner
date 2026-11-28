@@ -46,7 +46,7 @@ async function loadAll(userId: string, client = supabase, range?: { from: string
       range ? Promise.resolve([]) : readRows(() => db.from('long_goals').select('*').eq('user_id', userId)),
       readRows(() => {
         const query = db.from('weekly_reviews').select('id,week_key,content').eq('user_id', userId)
-        return range ? query.eq('week_key', '__categories__') : query
+        return range ? query.eq('week_key', '__categories__') : query.not('week_key', 'like', 'activity-v1:%').not('week_key', 'like', 'research-v1:%').not('week_key', 'like', 'research-cache-v1:%')
       }),
     ])
     const [legacyDays, legacyGoals] = await Promise.all([

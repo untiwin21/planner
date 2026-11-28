@@ -1,15 +1,42 @@
 {
   "manifest_version": 3,
   "name": "Planr · Chrome 활동 및 YouTube 계획",
-  "version": "0.1.0",
-  "permissions": ["storage", "tabs", "idle", "alarms"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Planr 설정", "default_popup": "settings.html" },
+  "version": "0.2.0",
+  "permissions": [
+    "storage",
+    "tabs",
+    "idle",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Planr 설정",
+    "default_popup": "settings.html"
+  },
   "options_page": "settings.html",
   "incognito": "not_allowed",
-  "content_scripts": [{
-    "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
-    "js": ["policy.js", "youtube.js"],
-    "run_at": "document_start"
-  }]
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "policy.js",
+        "youtube.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://planner-kappa-two.vercel.app/*"
+      ],
+      "js": [
+        "planr-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

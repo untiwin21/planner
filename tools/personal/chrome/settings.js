@@ -7,6 +7,7 @@ async function load() {
   const { options } = await chrome.storage.local.get('options')
   if (!options) return
   fields.collect.checked = options.collect
+  fields.sync.checked = options.sync === true
   fields.restrict.checked = options.restrict
   fields.excludedHosts.value = options.excludedHosts.join('\n')
   fields.start.value = options.plan.start.slice(0, 10)
@@ -34,7 +35,7 @@ document.querySelector('#settings').addEventListener('submit', async event => {
       (!row.channel || /^UC[\w-]{22}$/.test(row.channel)) &&
       Array.isArray(row.tags) && row.tags.every(tag => typeof tag === 'string'))) throw new Error('영상·주제 목록 형식을 확인하세요.')
     await chrome.storage.local.set({ options: {
-      collect: fields.collect.checked, restrict, excludedHosts: unique(fields.excludedHosts.value.toLowerCase()),
+      collect: fields.collect.checked, sync: fields.sync.checked, restrict, excludedHosts: unique(fields.excludedHosts.value.toLowerCase()),
       plan: { start: start && start + 'T00:00:00+09:00', end: endDate && endDate + 'T00:00:00+09:00',
         videos, excluded, channels, topics: unique(fields.topics.value), catalog }
     } })

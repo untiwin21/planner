@@ -1932,7 +1932,7 @@ export function TodayDashboard({
                         </>
                       )}
 
-                      <TaskResearch task={task} />
+                      <TaskResearch task={task} date={date} />
 
                       {isExpanded && (
                         <div className="mb-1 ml-[26px] mr-1 border-l-2 border-[var(--border)] pl-2">

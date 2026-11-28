@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUserId } from '@/context/UserContext'
 import { useDeviceRecords } from './useDeviceRecords'
 import { ACTIVITY_KEY, EMPTY_ACTIVITY, dayActivity, mergeActivities, parseActivities } from './activity'
@@ -37,6 +37,15 @@ export function ActivityPanel() {
   const userId = useUserId()
   const { records, ready, error, change } = useDeviceRecords(`${ACTIVITY_KEY}:${userId}`, EMPTY_ACTIVITY)
   const [notice, setNotice] = useState('')
+  const timeout = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const listener = (event: Event) => {
+      window.clearTimeout(timeout.current)
+      setNotice('Chrome 기기 활동 ' + (event as CustomEvent<number>).detail + '개 구간을 동기화했습니다.')
+    }
+    window.addEventListener('planr:activity:saved', listener)
+    return () => { window.removeEventListener('planr:activity:saved', listener); window.clearTimeout(timeout.current) }
+  }, [])
   async function importFile(file?: File) {
     if (!file) return
     try {
@@ -58,6 +67,13 @@ export function ActivityPanel() {
         </label>
         <button className="rounded-lg border border-[var(--border)] px-3 py-2 font-semibold" disabled={!records.length}
           onClick={() => { if (window.confirm('이 브라우저의 활동 요약을 지울까요?') && change(() => [])) setNotice('활동 요약을 지웠습니다.') }}>요약 지우기</button>
+        <button className="rounded-lg border border-[var(--border)] px-3 py-2 font-semibold" disabled={!ready}
+          onClick={() => {
+            window.clearTimeout(timeout.current)
+            setNotice('Chrome 확장 프로그램에 동기화를 요청했습니다.')
+            timeout.current = window.setTimeout(() => setNotice('동기화를 확인하지 못했습니다. Chrome 확장 프로그램과 동기화 설정을 확인해 주세요.'), 8000)
+            window.dispatchEvent(new Event('planr:activity:manual'))
+          }}>Chrome 동기화</button>
         <span>{records.length}개 구간</span>
       </div>
       <p role="status" className="text-sm">{error || notice}</p>

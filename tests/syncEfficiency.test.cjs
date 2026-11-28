@@ -7,6 +7,12 @@ const db = { from(table) {
   const query = {
     select(value) { selection = value; return query },
     eq(key, value) { filters.push(row => row[key] === value); return query },
+    not(key, operator, value) {
+      assert.equal(operator, 'like')
+      assert.ok(value.endsWith('%'))
+      filters.push(row => !row[key].startsWith(value.slice(0, -1)))
+      return query
+    },
     is(key, value) { return query.eq(key, value) },
     in(key, values) { filters.push(row => values.includes(row[key])); return query },
     gte(key, value) { filters.push(row => row[key] >= value); return query },
@@ -61,9 +67,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve))
   await assert.rejects(retry('day',1), /offline/); await retry('day',2)
 
   tables = { day_entries: Array.from({ length: 1001 }, (_,i) => day(`d${String(i).padStart(4,'0')}`, '2026-01-01')) }
+  tables.weekly_reviews = [{ id: 'device', user_id: 'owner', week_key: 'activity-v1:2026-01-01:device', content: 'data' }]
   const [a,b] = await Promise.all([fetchAll('owner',db),fetchAll('owner',db)])
   assert.equal(a,b,'identical in-flight reads share the same request')
   assert.equal(a.days.length,1001,'all rows survive the default database page limit')
+  assert.ok(!JSON.stringify(a).includes('activity-v1:'), 'device summaries stay out of ordinary Planner sync')
   assert.equal(queries.filter(q=>q.table==='day_entries').length,3)
   assert.equal(queries.filter(q=>q.table==='tasks').length,0,'embedded accounts do not download the legacy table')
   tables.day_entries.push(day('foreign','2026-01-01')); tables.day_entries.at(-1).user_id='other'
