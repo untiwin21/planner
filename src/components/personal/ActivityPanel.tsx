@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUserId } from '@/context/UserContext'
 import { useDeviceRecords } from './useDeviceRecords'
-import { ACTIVITY_KEY, EMPTY_ACTIVITY, dayActivity, mergeActivities, parseActivities, timelineActivity } from './activity'
+import { ACTIVITY_KEY, EMPTY_ACTIVITY, activityBreakdown, dayActivity, mergeActivities, parseActivities, timelineActivity } from './activity'
 
 const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const dateInKorea = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
@@ -37,6 +37,10 @@ export function ActivityTimeline({ date }: { date: string }) {
 export function ActivityPanel() {
   const userId = useUserId()
   const { records, ready, error, change } = useDeviceRecords(`${ACTIVITY_KEY}:${userId}`, EMPTY_ACTIVITY)
+  const [date, setDate] = useState(dateInKorea)
+  const [showTotals, setShowTotals] = useState(false)
+  const breakdown = useMemo(() => showTotals && date ? activityBreakdown(records, date) : null,
+    [showTotals, date, records])
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined)
   useEffect(() => {
@@ -78,7 +82,24 @@ export function ActivityPanel() {
         <span>{records.length}개 구간</span>
       </div>
       <p role="status" className="text-sm">{error || notice}</p>
-      <ActivityTimeline date={dateInKorea()} />
+      <details className="mb-4" onToggle={event => setShowTotals(event.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium">날짜별 사용시간</summary>
+        <label className="mt-2 block text-sm">조회 날짜 <input type="date" value={date}
+          onChange={event => setDate(event.target.value)} className="rounded border px-2 py-1" /></label>
+        {breakdown && <div className="mt-2 grid gap-2 text-sm">
+          <p>미측정 {breakdown.unmeasuredMinutes}분 · 동시 사용한 다른 앱은 각각 집계해요.</p>
+          <p>사이트 {breakdown.sites.map(row => row.label + ' ' + row.minutes + '분').join(' · ') || '기록 없음'}</p>
+          <p>프로그램 {breakdown.programs.map(row => row.label + ' ' + row.minutes + '분').join(' · ') || '기록 없음'}</p>
+          <details>
+            <summary>시간대별 활동</summary>
+            <ul className="mt-2 grid gap-1 tabular-nums">
+              {breakdown.hours.map((hour, index) =>
+                Object.values(hour).some(Boolean) && <li key={index}>{String(index).padStart(2, '0')}시 · 브라우저 {hour.browser}분 · 프로그램 {hour.program}분 · 동시 {hour.parallel}분 · 자리 비움 {hour.idle}분</li>)}
+            </ul>
+          </details>
+        </div>}
+      </details>
+      <ActivityTimeline date={date || dateInKorea()} />
     </section>
   )
 }

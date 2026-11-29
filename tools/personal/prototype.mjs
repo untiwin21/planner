@@ -125,21 +125,95 @@ function workflowUI(data) {
   draw()
 }
 
+function validateArm(spec) {
+  if (!Array.isArray(spec.lengths) || spec.lengths.length !== 2 ||
+      !spec.lengths.every(length => Number.isFinite(length) && length >= 0.1 && length <= 10) ||
+      !Array.isArray(spec.angles) || spec.angles.length !== 2 ||
+      !spec.angles.every(angle => Number.isInteger(angle) && Math.abs(angle) <= 180)) {
+    throw new Error('두 링크 길이(m)와 관절 각도(도)를 확인하세요.')
+  }
+}
+
+function armUI(data) {
+  const controls = document.querySelector('#inputs')
+  const output = document.querySelector('#outputs')
+  const canvas = document.createElement('canvas')
+  canvas.width = 640
+  canvas.height = 390
+  canvas.setAttribute('aria-label', '관절 위치와 로봇팔 끝점')
+  const context = canvas.getContext('2d')
+  const [l1, l2] = data.lengths
+  const sliders = data.angles.map((angle, index) => {
+    const label = document.createElement('label')
+    label.textContent = '관절 ' + (index + 1) + ' (°)'
+    const slider = document.createElement('input')
+    slider.type = 'range'
+    slider.min = '-180'
+    slider.max = '180'
+    slider.value = String(angle)
+    const value = document.createElement('output')
+    label.append(slider, value)
+    controls.append(label)
+    return { slider, value }
+  })
+  controls.append(canvas)
+  function draw() {
+    const [q1, q2] = sliders.map(({ slider, value }) => {
+      value.value = slider.value + '°'
+      return slider.valueAsNumber * Math.PI / 180
+    })
+    const elbow = [l1 * Math.cos(q1), l1 * Math.sin(q1)]
+    const tip = [elbow[0] + l2 * Math.cos(q1 + q2), elbow[1] + l2 * Math.sin(q1 + q2)]
+    const scale = 151 / (l1 + l2)
+    const translate = ([x, y]) => [320 + x * scale, 195 - y * scale]
+    function line(from, to, color, width) {
+      context.beginPath()
+      context.moveTo(...translate(from))
+      context.lineTo(...translate(to))
+      context.strokeStyle = color
+      context.lineWidth = width
+      context.stroke()
+    }
+    context.clearRect(0, 0, 640, 390)
+    const range = l1 + l2
+    line([-range, 0], [range, 0], '#9bb7ad', 1)
+    line([0, -range], [0, range], '#9bb7ad', 1)
+    context.fillStyle = '#173e43'
+    context.font = '16px system-ui'
+    context.fillText('x', 482, 216)
+    context.fillText('y', 329, 42)
+    line([0, 0], elbow, '#14776d', 9)
+    line(elbow, tip, '#9a3a27', 9)
+    for (const point of [[0, 0], elbow, tip]) {
+      context.beginPath()
+      context.arc(...translate(point), 6, 0, Math.PI * 2)
+      context.fill()
+    }
+    const item = document.createElement('li')
+    item.textContent = '끝점 좌표: x = ' + tip[0].toFixed(3) + ' m, y = ' + tip[1].toFixed(3) + ' m'
+    output.replaceChildren(item)
+  }
+  controls.addEventListener('input', draw)
+  draw()
+}
+
 export function prototype(title, spec) {
   if (spec?.kind === 'calculator') validateCalculator(spec)
   else if (spec?.kind === 'workflow') validateWorkflow(spec)
+  else if (spec?.kind === 'two_link_arm') validateArm(spec)
   else throw new Error('지원하지 않는 프로토타입')
   const data = JSON.stringify(spec).replaceAll('<', '\\u003c')
   const script = spec.kind === 'calculator'
     ? 'const operations = ' + '{' + Object.entries(operations).map(([key, value]) =>
       key + ':' + (value === Math[key] ? 'Math.' + key : value.toString())).join(',') + '};\n' +
       evaluate + '\n(' + calculatorUI + ')(' + data + ')'
-    : '(' + workflowUI + ')(' + data + ')'
+    : '(' + (spec.kind === 'two_link_arm' ? armUI : workflowUI) + ')(' + data + ')'
   return `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${escape(title)}</title><style>
   body{font:16px/1.65 system-ui;color:#192135;background:#edf2fb;margin:0}main{max-width:760px;margin:4vh auto;padding:1.4rem}
   section{background:white;border:1px solid #ccd7e8;border-radius:12px;padding:1.2rem;margin-top:1rem}
   label{display:grid;grid-template-columns:minmax(8rem,1fr) 2fr 4rem;align-items:center;gap:.5rem;padding:.45rem 0}
+  canvas{display:block;max-width:100%;height:auto;margin-top:.8rem;background:#f5faf6}
   button{font:inherit;padding:.35rem .7rem;margin:0 .5rem .4rem 0}h1,h2{line-height:1.2}
   </style><main><h1>${escape(title)}</h1><p>모의 입력으로 시험하는 로컬 프로토타입</p><section id="inputs" aria-label="조작"></section>
   <section><h2>결과</h2><ol id="outputs" aria-live="polite"></ol></section></main><script>${script}</script></html>`
