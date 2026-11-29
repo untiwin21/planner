@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUserId } from '@/context/UserContext'
 import { useDeviceRecords } from './useDeviceRecords'
-import { ACTIVITY_KEY, EMPTY_ACTIVITY, dayActivity, mergeActivities, parseActivities } from './activity'
+import { ACTIVITY_KEY, EMPTY_ACTIVITY, dayActivity, mergeActivities, parseActivities, timelineActivity } from './activity'
 
 const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const dateInKorea = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
@@ -18,15 +18,16 @@ export function ActivityTimeline({ date }: { date: string }) {
   const { spans, observed, active } = dayActivity(records, date)
   if (error) return <p className="border-b border-[var(--border)] px-4 py-2 text-xs">{error}</p>
   if (!ready) return null
+  const combined = timelineActivity(spans)
 
   return (
     <details className="border-b border-[var(--border)] px-4 py-2">
       <summary className="cursor-pointer text-sm">기기 활동 · {spans.length ? `활동 ${Math.floor(active / 60_000)}분 / 관측 ${Math.floor(observed / 60_000)}분` : '미측정'}</summary>
       {spans.length > 0 ? <>
         <p className="mt-2 text-xs text-[var(--text-3)]">겹친 기기의 시간은 한 번만 합산합니다. 기록이 없는 구간은 미측정입니다.</p>
-        <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">{spans.map(row =>
-          <li key={JSON.stringify([row.device, row.id])} className="flex gap-2">
-            <time className="shrink-0 tabular-nums">{timeRange(row.start, row.end, date)}</time><span className="break-all">{row.label}</span>
+        <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">{combined.map(row =>
+          <li key={row.start} className="flex gap-2">
+            <time className="shrink-0 tabular-nums">{timeRange(row.start, row.end, date)}</time><span className="break-all">{row.labels.join(' · ')}</span>
           </li>)}</ol>
       </> : <p className="mt-2 text-xs text-[var(--text-3)]">개인 도구에서 이 기기의 활동 요약을 가져올 수 있습니다.</p>}
     </details>

@@ -62,3 +62,29 @@ export function dayActivity(intervals: ActivityInterval[], date: string) {
   }
   return { spans, observed, active }
 }
+
+export function timelineActivity(spans: ActivityInterval[]) {
+  const events = spans.flatMap((row, index) => [
+    { at: row.start, opens: true, index },
+    { at: row.end, opens: false, index },
+  ]).sort((a, b) => a.at - b.at)
+  const open = new Set<number>()
+  const timeline: Array<{ start: number; end: number; labels: string[] }> = []
+  let previous = events[0]?.at ?? 0
+  for (const event of events) {
+    const { at, opens, index } = event
+    if (at > previous && open.size) {
+      const rows = [...open].map(id => spans[id])
+      const chromeDevices = new Set(rows.filter(row => row.source === 'chrome').map(row => row.device))
+      const active = rows.filter(row => row.source === 'chrome' || (row.source === 'windows' && !chromeDevices.has(row.device)))
+      const labels = active.length ? [...new Set(active.map(row => row.label))].sort() : ['자리 비움']
+      const last = timeline.at(-1)
+      if (last?.end === previous && last.labels.join('\u0000') === labels.join('\u0000')) last.end = at
+      else timeline.push({ start: previous, end: at, labels })
+    }
+    if (opens) open.add(index)
+    else open.delete(index)
+    previous = at
+  }
+  return timeline
+}

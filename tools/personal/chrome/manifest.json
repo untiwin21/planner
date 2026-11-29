@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Planr · Chrome 활동 및 YouTube 계획",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "permissions": [
     "storage",
     "tabs",
     "idle",
     "alarms"
   ],
+  "optional_host_permissions": ["http://127.0.0.1/*"],
   "background": {
     "service_worker": "background.js"
   },

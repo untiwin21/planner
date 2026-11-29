@@ -1,6 +1,7 @@
 const fields = document.querySelector('#settings').elements
 const status = document.querySelector('#status')
 const unique = value => [...new Set(value.split(/[\s,]+/).map(item => item.trim()).filter(Boolean))]
+const parseTopics = value => [...new Set(value.split(/[\r\n,]+/).map(item => item.trim()).filter(Boolean))]
 const parseVideo = value => /^[\w-]{11}$/.test(value) ? value : PlanrPolicy.videoId(value)
 
 async function load() {
@@ -9,6 +10,7 @@ async function load() {
   fields.collect.checked = options.collect
   fields.sync.checked = options.sync === true
   fields.restrict.checked = options.restrict
+  fields.topicModel.value = options.topicModel ?? ""
   fields.excludedHosts.value = options.excludedHosts.join('\n')
   fields.start.value = options.plan.start.slice(0, 10)
   const exclusiveEnd = options.plan.end.slice(0, 10)
@@ -34,10 +36,17 @@ document.querySelector('#settings').addEventListener('submit', async event => {
     if (!Array.isArray(catalog) || !catalog.every(row => /^[\w-]{11}$/.test(row?.id) &&
       (!row.channel || /^UC[\w-]{22}$/.test(row.channel)) &&
       Array.isArray(row.tags) && row.tags.every(tag => typeof tag === 'string'))) throw new Error('영상·주제 목록 형식을 확인하세요.')
+    const topicModel = fields.topicModel.value.trim()
+    const topics = parseTopics(fields.topics.value)
+    if (topics.length > 20 || topics.some(topic => topic.length > 100)) throw new Error('주제는 최대 20개, 각 100자 이하입니다.')
+    if (topicModel && (!/^[a-z0-9_.:/-]{1,100}$/i.test(topicModel) ||
+        !await chrome.permissions.request({ origins: ['http://127.0.0.1/*'] }))) {
+      throw new Error('로컬 모델의 이름과 연결 권한을 확인하세요.')
+    }
     await chrome.storage.local.set({ options: {
-      collect: fields.collect.checked, sync: fields.sync.checked, restrict, excludedHosts: unique(fields.excludedHosts.value.toLowerCase()),
+      collect: fields.collect.checked, sync: fields.sync.checked, restrict, topicModel, excludedHosts: unique(fields.excludedHosts.value.toLowerCase()),
       plan: { start: start && start + 'T00:00:00+09:00', end: endDate && endDate + 'T00:00:00+09:00',
-        videos, excluded, channels, topics: unique(fields.topics.value), catalog }
+        videos, excluded, channels, topics, catalog }
     } })
     status.textContent = '설정을 저장했습니다.'
   } catch (error) {

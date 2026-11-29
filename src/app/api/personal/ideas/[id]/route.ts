@@ -13,7 +13,7 @@ export async function GET(request: Request, context: Context) {
     const html = await readFile(join(directory, id, 'preview.html'), 'utf8')
     return new Response(html, { headers: {
       'content-type': 'text/html; charset=utf-8',
-      'content-security-policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+      'content-security-policy': "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'",
       'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
     } })

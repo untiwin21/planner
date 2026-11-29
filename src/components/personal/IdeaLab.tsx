@@ -16,7 +16,7 @@ type Idea = {
   id: string
   title: string
   description: string
-  status: 'queued' | 'ready' | 'failed'
+  status: 'queued' | 'ready' | 'failed' | 'waiting'
   assessment?: Assessment
   checks?: string[]
   error?: string
@@ -42,6 +42,8 @@ export function IdeaLab() {
   useEffect(() => {
     if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) return
     void refresh().catch(() => setError('로컬 작업 목록을 읽을 수 없습니다.'))
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh().catch(() => {}) }, 6000)
+    return () => clearInterval(timer)
   }, [])
 
   return (
@@ -82,7 +84,7 @@ export function IdeaLab() {
             {ideas.map(idea => <li key={idea.id} className="space-y-2 py-3 text-sm">
               <div className="flex items-center gap-3">
                 <strong className="flex-1 break-all">{idea.title}</strong>
-                <span>{idea.status === 'ready' ? '검토 가능' : idea.status === 'failed' ? '생성 실패' : '처리 대기'}</span>
+                <span>{idea.status === 'ready' ? '검토 가능' : idea.status === 'failed' ? '생성 실패' : idea.status === 'waiting' ? '모델 설정 필요' : '처리 대기'}</span>
                 <button className={button} onClick={async () => {
                   if (!window.confirm('이 아이디어와 결과물을 지울까요?')) return
                   try {
@@ -102,7 +104,7 @@ export function IdeaLab() {
                   <dt className="font-semibold">피드백</dt><dd>{idea.assessment.feedback}</dd>
                 </dl>
                 {!!idea.checks?.length && <ul className="mb-2 list-disc pl-5">{idea.checks.map(check => <li key={check}>{check}</li>)}</ul>}
-                <a className="font-semibold text-[var(--purple)] underline" href={`${api}/${idea.id}`} target="_blank" rel="noreferrer">로컬 흐름 모형 열기</a>
+                {idea.status === 'ready' && <a className="font-semibold text-[var(--purple)] underline" href={`${api}/${idea.id}`} target="_blank" rel="noreferrer">로컬 프로토타입 열기</a>}
               </details>}
             </li>)}
           </ul>

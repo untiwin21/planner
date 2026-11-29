@@ -18,7 +18,8 @@
       <label>승인한 영상 URL 또는 ID<textarea id="videos"></textarea></label>
       <label>제외할 영상 URL 또는 ID<textarea id="excluded"></textarea></label>
       <label>승인한 채널 ID<textarea id="channels"></textarea></label>
-      <label>승인한 주제 태그<textarea id="topics"></textarea></label>
+      <label>승인한 주제<textarea id="topics" placeholder="한 줄에 한 주제"></textarea></label>
+      <label>자동 분류용 로컬 Ollama 모델 (선택)<input id="topicModel" maxlength="100" placeholder="예: qwen3:8b"></label>
       <label>확인한 영상·주제 목록 JSON<textarea id="catalog" placeholder='[{"id":"VIDEO_ID","channel":"UC…","tags":["robotics"]}]'></textarea></label>
     </fieldset>
     <button>설정 저장</button>
