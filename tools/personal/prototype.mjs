@@ -1,3 +1,5 @@
+import { simulationPalette, simulationUI, validateSimulation } from './simulation.mjs'
+
 const escape = value => value.replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[character]))
@@ -201,14 +203,16 @@ export function prototype(title, spec) {
   if (spec?.kind === 'calculator') validateCalculator(spec)
   else if (spec?.kind === 'workflow') validateWorkflow(spec)
   else if (spec?.kind === 'two_link_arm') validateArm(spec)
+  else if (spec?.kind === 'simulation') validateSimulation(spec, { label, validateCalculator, checkExpression, evaluate })
   else throw new Error('지원하지 않는 프로토타입')
   const data = JSON.stringify(spec).replaceAll('<', '\\u003c')
-  const script = spec.kind === 'calculator'
+  const script = ['calculator', 'simulation'].includes(spec.kind)
     ? 'const operations = ' + '{' + Object.entries(operations).map(([key, value]) =>
       key + ':' + (value === Math[key] ? 'Math.' + key : value.toString())).join(',') + '};\n' +
-      evaluate + '\n(' + calculatorUI + ')(' + data + ')'
+      evaluate + '\n(' + (spec.kind === 'calculator' ? calculatorUI : simulationUI) + ')(' + data + ',' + JSON.stringify(simulationPalette) + ')'
     : '(' + (spec.kind === 'two_link_arm' ? armUI : workflowUI) + ')(' + data + ')'
   return `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>${escape(title)}</title><style>
   body{font:16px/1.65 system-ui;color:#192135;background:#edf2fb;margin:0}main{max-width:760px;margin:4vh auto;padding:1.4rem}
   section{background:white;border:1px solid #ccd7e8;border-radius:12px;padding:1.2rem;margin-top:1rem}

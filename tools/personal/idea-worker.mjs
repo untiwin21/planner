@@ -38,6 +38,9 @@ async function analyze(idea) {
 For a planar robot with two joints return {kind:"two_link_arm",lengths:[l1,l2],angles:[q1,q2]} with meters and integer degrees.
 For a calculator return {kind:"calculator",inputs:[{id,label,min,max,step,value}],outputs:[{label,formula}]}.
 A formula is a number, input ID, or array [op,a,b] using add/sub/mul/div/min/max/pow, or unary [op,a] using sin/cos/sqrt/abs.
+For interactive numeric simulation return {kind:"simulation",controls:[{id,label,min,max,step,value}],initial:{stateId:number},actions:[{label,set:{stateId:formula}}],outputs:[{label,formula}],drawing:[{type,color,geometry}]}.
+A button applies all set formulas simultaneously using the previous state and current slider values.
+Drawing types: rect geometry [x,y,width,height], dot [x,y,radius], line [x1,y1,x2,y2]. Use teal, gold, blue or slate. Canvas 640x390. Drawing and controls can be empty. Formulas can refer to controls and state.
 For branching UI return {kind:"workflow",stages:[{label,choices:[{label,result}]}]}.
 If no available prototype can represent the idea return {kind:"unsupported"}. Do not output code or URLs.`, material)
   const keys = ['goal', 'audience', 'feasibility', 'alternatives', 'criterion', 'feedback']
@@ -93,7 +96,7 @@ async function processIdeas() {
       }
       const { assessment, specification } = planned
       if (specification?.kind === 'unsupported') {
-        await atomicWrite(output, JSON.stringify({ status: 'failed', assessment, error: '이 아이디어는 현재 지원하는 계산기·단계형 모형·2링크 로봇팔로 구현할 수 없습니다.' }))
+        await atomicWrite(output, JSON.stringify({ status: 'failed', assessment, error: '이 아이디어는 현재 지원하는 계산기·단계형 모형·2링크 로봇팔·수치 시뮬레이션으로 구현할 수 없습니다.' }))
         continue
       }
       const html = prototype(idea.title, specification)
@@ -101,7 +104,9 @@ async function processIdeas() {
         ? ['입력의 기본값 및 최솟값·최댓값 조합에서 산출값의 유한성을 검사했습니다.', '실제 하드웨어 성능 및 공학 가정은 별도 검증이 필요합니다.']
         : specification.kind === 'two_link_arm'
           ? ['두 링크 길이(m)와 초기 관절 각도(°)의 수치 범위를 검사했습니다.', '강체와 평면 순기구학을 가정합니다.']
-          : ['단계와 선택지 구조를 검사했습니다.', '실제 서비스와 연결하지 않은 모의 흐름입니다.']
+          : specification.kind === 'simulation'
+            ? ['수치 상태, 동시 갱신식, 도형과 기본값을 검사했습니다.', '실제 동작은 미리보기에서 확인할 수 있습니다.']
+            : ['단계와 선택지 구조를 검사했습니다.', '실제 서비스와 연결하지 않은 모의 흐름입니다.']
       await atomicWrite(join(folder, 'preview.html'), html)
       await atomicWrite(output, JSON.stringify({ status: 'ready', assessment, checks }))
     } catch (error) {
