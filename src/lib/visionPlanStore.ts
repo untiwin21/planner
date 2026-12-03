@@ -6,13 +6,22 @@ const KEY = '__vision_plan_document_v1__'
 const uuid = (v: unknown): v is string =>
   typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v)
 export class PlanDocumentConflict extends Error {}
+export function createVisionHoursStore(db: any, owner: string) {
+  const { validateHours } = require('./visionHours.cjs')
+  return revisionStore(db, owner, '__vision_hours_v1__', validateHours)
+}
+
 export function createVisionPlanStore(db: any, owner: string) {
+  return revisionStore(db, owner, KEY, planMetrics.validate, true)
+}
+
+function revisionStore(db: any, owner: string, key: string, validate: (document: any) => any, preserveLegacy = false) {
   async function row() {
     const { data, error } = await db
       .from('weekly_reviews')
       .select('content')
       .eq('user_id', owner)
-      .eq('week_key', KEY)
+      .eq('week_key', key)
       .maybeSingle()
     if (error) throw error
     return data?.content ? JSON.parse(data.content) : null
@@ -30,12 +39,12 @@ export function createVisionPlanStore(db: any, owner: string) {
       !uuid(body.requestId)
     )
       throw new Error('Invalid revision')
-    let document = planMetrics.validate(body.document)
+    let document = validate(body.document)
     if (JSON.stringify(document).length > 2 * 1024 * 1024) throw new Error('Document too large')
     const previous = await row()
     if (previous?.revision === body.requestId) return { saved: true, revision: previous.revision }
     if ((previous?.revision ?? null) !== body.expectedRevision) throw new PlanDocumentConflict()
-    if (previous?.document) {
+    if (preserveLegacy && previous?.document) {
       const previousTasks = new Map<string, any>(
         previous.document.tasks.map((task: any) => [task.id, task])
       )
@@ -92,7 +101,7 @@ export function createVisionPlanStore(db: any, owner: string) {
     if (!previous) {
       const { error } = await db
         .from('weekly_reviews')
-        .insert({ id: randomUUID(), user_id: owner, week_key: KEY, content })
+        .insert({ id: randomUUID(), user_id: owner, week_key: key, content })
       if (error?.code === '23505') throw new PlanDocumentConflict()
       if (error) throw error
     } else {
@@ -102,7 +111,7 @@ export function createVisionPlanStore(db: any, owner: string) {
         .from('weekly_reviews')
         .update({ content })
         .eq('user_id', owner)
-        .eq('week_key', KEY)
+        .eq('week_key', key)
         .like('content', '{"revision":"' + body.expectedRevision + '",%')
         .select('id')
       if (error) throw error

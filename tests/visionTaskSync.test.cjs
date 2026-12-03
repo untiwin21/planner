@@ -139,7 +139,8 @@ const helper = compile('src/lib/visionTaskSync.ts', (name) =>
   name === './plannerQueries' ? { legacyTasksFor: async () => [] } : require(name)
 )
 const planStore = compile('src/lib/visionPlanStore.ts', (name) =>
-  name === './visionPlanMetrics.cjs' ? require('../src/lib/visionPlanMetrics.cjs') : require(name)
+  name === './visionPlanMetrics.cjs' || name === './visionHours.cjs'
+    ? require('../src/lib/' + name.slice(2)) : require(name)
 )
 const route = compile('src/app/api/vision-tasks/route.ts', (name) =>
   name === '@supabase/supabase-js'
@@ -156,7 +157,18 @@ const route = compile('src/app/api/vision-tasks/route.ts', (name) =>
                 return { version: 1, cycleStart, weeks: {} }
               }
             }
-          : require(name)
+          : name === '@/lib/visionHoursRead'
+            ? {
+                readHoursSummary: async (_db, id, goals) => {
+                  assert.equal(id, owner)
+                  return { totals: goals.map(goal => ({ id: goal.id, minutes: 0 })) }
+                },
+                readHoursTasks: async (_db, id, date) => {
+                  assert.equal(id, owner)
+                  return [{ date }]
+                }
+              }
+            : require(name)
 )
 const V = 'https://vision-board-navy.vercel.app',
   P = 'https://planner-kappa-two.vercel.app'

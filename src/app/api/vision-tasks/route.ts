@@ -1,8 +1,9 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { createVisionTaskSync, VisionConflict } from '@/lib/visionTaskSync'
-import { createVisionPlanStore, PlanDocumentConflict } from '@/lib/visionPlanStore'
+import { createVisionPlanStore, createVisionHoursStore, PlanDocumentConflict } from '@/lib/visionPlanStore'
 import { readVisionAssessment } from '@/lib/visionAssessmentRead'
+import { readHoursSummary, readHoursTasks } from '@/lib/visionHoursRead'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -125,6 +126,15 @@ export async function POST(request: Request) {
     }
     const access = await credential(request, db, owner)
     if (!access) return reply(request, { error: 'Reconnect Planner' }, 401)
+    if (body.op === 'hours-read' && Object.keys(body).length === 1) {
+      const state = await createVisionHoursStore(db, owner).read()
+      const document = state.document ?? { version: 1, goals: [] }
+      return reply(request, { revision: state.revision, document, ...(await readHoursSummary(db, owner, document.goals)) })
+    }
+    if (body.op === 'hours-write' && JSON.stringify(body).length <= 65536)
+      return reply(request, await createVisionHoursStore(db, owner).write(body))
+    if (body.op === 'hours-tasks' && Object.keys(body).every((key) => ['op', 'date'].includes(key)))
+      return reply(request, { tasks: await readHoursTasks(db, owner, body.date) })
     const plans = createVisionPlanStore(db, owner)
     if (body.op === 'plan-read' && Object.keys(body).length === 1)
       return reply(request, await plans.read())
