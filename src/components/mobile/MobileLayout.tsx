@@ -4,6 +4,7 @@ import { formatDate } from '@/lib/dates'
 import type { DayEntry, Category, ShortGoal, Routine, RoutineConfig, RoutineLog, RoutineLogPatch, RoutinePeriod, RoutineStatus, LongGoal, DayMeta, Task, TaskScheduleInput } from '@/types'
 import { BottomTabBar, type MobileTab } from './BottomTabBar'
 import { MobileToday } from './MobileToday'
+import { FourWeekScheduleCards } from '@/components/weekly/FourWeekScheduleCards'
 import { MobileWeekly } from './MobileWeekly'
 
 interface Props {
@@ -88,6 +89,16 @@ export function MobileLayout({
             onAddCategory={addCategory}
             onDeleteCategory={deleteCategory}
           />
+        )}
+        {activeTab === 'schedule' && (
+          <main className="px-3 pb-24 pt-4">
+            <h1 className="mb-1 text-xl font-bold">일정</h1>
+            <p className="mb-4 text-sm text-[var(--text-3)]">메일과 직접 알려준 일정·데드라인을 확인합니다.</p>
+            <FourWeekScheduleCards dedicatedSchedule goals={goals} days={days}
+              onSelectDate={d => { setSelectedDate(d); setActiveTab('today') }}
+              onAddGoal={addGoal} onAddTask={addTask}
+              onUpdateGoal={updateGoal} onUpdateTask={updateTask} />
+          </main>
         )}
         {activeTab === 'weekly' && (
           <MobileWeekly

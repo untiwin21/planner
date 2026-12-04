@@ -63,9 +63,12 @@ export async function fetchScheduleDays(userId: string, to: string, client = sup
 
 // Resolve only referenced historical tasks. Loading every past journal entry to
 // determine whether one prerequisite failed used to dominate assistant traffic.
-export async function fetchDependencyDays(userId: string, taskId: string, client = supabase): Promise<DayEntry[]> {
+export async function fetchDependencyDays(userId: string, taskId: string, client = supabase, includeTombstones = false): Promise<DayEntry[]> {
   const db = client as any
-  const onlyDependency = (days: DayEntry[]) => days.map(day => ({ ...day, tasks: day.tasks.filter(task => task.id === taskId), task_tombstones: [] }))
+  const onlyDependency = (days: DayEntry[]) => days.map(day => ({
+    ...day, tasks: day.tasks.filter(task => task.id === taskId),
+    task_tombstones: includeTombstones ? day.task_tombstones?.filter(task => task.id === taskId) ?? [] : [],
+  }))
   const rows = await readRows(() => db.from('day_entries').select('id,date,meta').eq('user_id', userId).contains('meta', { _tasks: [{ id: taskId }] }))
   if (rows.length) return onlyDependency(hydrateDays(rows, []))
   const legacy = await readRows(() => db.from('tasks').select('*').eq('user_id', userId).eq('id', taskId).is('goal_id', null))

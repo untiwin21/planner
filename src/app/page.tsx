@@ -27,7 +27,7 @@ export default function Home() {
   const [weekBase, setWeekBase] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState(formatDate(new Date()))
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null)
-  const [view, setView] = useState<'today' | 'week'>('today')
+  const [view, setView] = useState<'today' | 'schedule' | 'week'>('today')
 
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [qaTaskText, setQaTaskText] = useState('')
@@ -127,6 +127,11 @@ export default function Home() {
                   view === 'today' ? 'bg-white text-[var(--text)] shadow-sm' : 'text-[var(--text-3)] hover:text-[var(--text-2)]')}>
                 플래너
               </button>
+              <button onClick={() => setView('schedule')}
+                className={clsx('px-3 h-7 rounded-[8px] text-sm font-medium transition-all',
+                  view === 'schedule' ? 'bg-white text-[var(--text)] shadow-sm' : 'text-[var(--text-3)] hover:text-[var(--text-2)]')}>
+                일정
+              </button>
               <button onClick={() => setView('week')}
                 className={clsx('px-3 h-7 rounded-[8px] text-sm font-medium transition-all',
                   view === 'week' ? 'bg-white text-[var(--text)] shadow-sm' : 'text-[var(--text-3)] hover:text-[var(--text-2)]')}>
@@ -141,7 +146,7 @@ export default function Home() {
                   오늘로
                 </button>
               )
-            ) : (
+            ) : view === 'week' ? (
               <>
                 <button onClick={() => setWeekBase(subWeeks(weekBase, 1))}
                   className="w-8 h-8 rounded-[8px] flex items-center justify-center hover:bg-white border border-transparent hover:border-[var(--border)] transition-all">
@@ -156,7 +161,7 @@ export default function Home() {
                   <ChevronRight size={16} />
                 </button>
               </>
-            )}
+            ) : null}
             {user && (
               <div className="flex items-center gap-2 ml-2">
                 <p className="text-sm text-[var(--text-3)]">{user.email}</p>
@@ -206,7 +211,9 @@ export default function Home() {
               </>
             ) : (
               <>
+                {view === 'schedule' && <p className="mb-1 mt-3 text-sm text-[var(--text-3)]">메일과 직접 알려준 일정, 데드라인을 한곳에서 확인합니다. 카드 상세에서 원문을 확인할 수 있어요.</p>}
                 <FourWeekScheduleCards
+                  dedicatedSchedule={view === 'schedule'}
                   goals={store.goals}
                   days={store.days}
                   onSelectDate={date => { setSelectedDate(date); setView('today') }}
@@ -216,9 +223,9 @@ export default function Home() {
                   onUpdateTask={store.updateTask}
                   onEditGoal={setEditingGoalId}
                 />
-                <Card className="p-5">
+                {view === 'week' && <Card className="p-5">
                   <WeeklySummary weekDays={weekDays} goals={planGoals} days={store.days} routines={store.routines} logs={store.logs} />
-                </Card>
+                </Card>}
               </>
             )}
           </div>

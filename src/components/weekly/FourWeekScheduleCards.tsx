@@ -19,6 +19,7 @@ interface Props {
   onAddGoal: (goal: Omit<ShortGoal, 'id'>) => void
   onSelectDate: (date: string) => void
   onEditGoal?: (id: string) => void
+  dedicatedSchedule?: boolean
 }
 const publicStyle = 'border-green-300 bg-gradient-to-br from-green-50 to-lime-100 text-green-900'
 const deadlineStyle = 'border-red-400 bg-gradient-to-br from-red-100 to-red-200 text-red-950'
@@ -26,14 +27,16 @@ const privateStyle = 'border-sky-300 bg-gradient-to-br from-sky-50 to-blue-100 t
 const inputStyle = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100'
 const dateLabel = (value: string) => format(parseISO(value), 'M월 d일 (EEE)', { locale: ko })
 
-export function FourWeekScheduleCards({ days, goals, onUpdateTask, onUpdateGoal, onAddGoal, onAddTask, onSelectDate, onEditGoal }: Props) {
+export function FourWeekScheduleCards({ days, goals, onUpdateTask, onUpdateGoal, onAddGoal, onAddTask, onSelectDate, onEditGoal, dedicatedSchedule = false }: Props) {
   const [today, setToday] = useState(koreaToday)
   useEffect(() => { const timer = setInterval(() => setToday(koreaToday()), 60000); return () => clearInterval(timer) }, [])
   const cards = useMemo(() => scheduleCards(days, goals), [days, goals])
-  const visible = fourWeekCards(cards, today)
+  // "hide_from_goal_cards" hides only the Goals view, not the Schedule tab.
+  const displayCards = dedicatedSchedule ? cards.map(card => ({ ...card, details: { ...card.details, hide_from_goal_cards: false } })) : cards
+  const visible = fourWeekCards(displayCards, today)
   const weekStart = scheduleWeekStart(today)
-  const undated = uncertainFourWeekCards(cards, today)
-  const earlier = cards.filter(card => card.to < weekStart && !card.details.hide_from_goal_cards && !card.discardedBy && !['undated', 'window'].includes(card.details.timing ?? '')).slice().reverse()
+  const undated = uncertainFourWeekCards(displayCards, today)
+  const earlier = displayCards.filter(card => card.to < weekStart && !card.details.hide_from_goal_cards && !card.discardedBy && !['undated', 'window'].includes(card.details.timing ?? '')).slice().reverse()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const selected = cards.find(card => card.id === selectedId)
@@ -47,7 +50,31 @@ export function FourWeekScheduleCards({ days, goals, onUpdateTask, onUpdateGoal,
       <div><h2 className="text-lg font-bold">앞으로 4주 일정</h2><p className="mt-1 text-sm text-[var(--text-3)]">{dateLabel(weekStart)} ~ {dateLabel(shiftDate(weekStart, 27))}</p></div>
       <div className="flex flex-wrap items-center gap-3 text-sm"><span className="rounded-lg border border-red-400 bg-red-100 px-3 py-1 text-red-900">데드라인</span><span className="rounded-lg border border-green-300 bg-gradient-to-br from-green-50 to-lime-100 px-3 py-1 text-green-900">공식 일정</span><span className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1 text-blue-800">개인 일정</span><button type="button" onClick={() => setCreating(true)} className="flex items-center gap-1 rounded-lg bg-[var(--purple)] px-3 py-2 text-white"><Plus size={16} />일정 추가</button></div>
     </div>
-    <div className="overflow-x-auto pb-2">
+    {dedicatedSchedule && <div className="space-y-4 md:hidden">
+      {Array.from({ length: 4 }, (_, index) => {
+        const from = shiftDate(weekStart, index * 7)
+        const to = shiftDate(from, 6)
+        const entries = visible.filter(card => {
+          const start = card.from < weekStart ? weekStart : card.from
+          return start >= from && start <= to
+        }).sort((a, b) => a.from.localeCompare(b.from) || (a.task?.start_time ?? a.details.due_time ?? '').localeCompare(b.task?.start_time ?? b.details.due_time ?? ''))
+        return <div key={from}>
+          <h3 className="mb-2 text-sm font-semibold">{calendarWeekLabel(from)}</h3>
+          {entries.length === 0 ? <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">등록된 일정 없음</p>
+            : <ul className="space-y-2">{entries.map(card => {
+              const tone = card.kind === 'deadline' ? deadlineStyle : card.visibility === 'public' ? publicStyle : privateStyle
+              const time = card.kind === 'deadline' ? (card.details.due_time ? `${card.details.due_time}까지` : '') : card.task?.start_time ?? card.task?.time
+              const when = card.details.date_label ?? (card.from === card.to ? dateLabel(card.from) : `${dateLabel(card.from)} ~ ${dateLabel(card.to)}`)
+              return <li key={card.id}><button type="button" onClick={() => setSelectedId(card.id)}
+                className={`block w-full rounded-xl border px-3 py-2 text-left ${card.to < today ? 'border-slate-200 bg-slate-50 text-slate-600' : tone}`}>
+                <span className="block break-words text-sm font-semibold">{card.title}</span>
+                <span className="mt-0.5 block text-xs opacity-80">{[when, time].filter(Boolean).join(' · ')}</span>
+              </button></li>
+            })}</ul>}
+        </div>
+      })}
+    </div>}
+    <div className={`overflow-x-auto pb-2 ${dedicatedSchedule ? 'hidden md:block' : ''}`}>
       <div className="min-w-[840px]">
         <div className="mb-3 grid grid-cols-7 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-2)]">
           {['월', '화', '수', '목', '금', '토', '일'].map((label, index) => <div key={label} className={`py-1.5 text-center text-xs font-semibold ${index === 5 ? 'text-blue-600' : index === 6 ? 'text-red-500' : 'text-[var(--text-2)]'}`}>{label}</div>)}
@@ -125,6 +152,7 @@ function ScheduleDetail({ card, onSave, onClose, onSelectDate, onEditGoal }: { c
     <label className="block font-medium">상세 내용<textarea rows={4} placeholder="이 일정에 필요한 내용을 남겨두세요." className={`${inputStyle} resize-y leading-relaxed font-normal`} value={details.description ?? card.goal?.note ?? ''} onChange={e => setDetails({ ...details, description: e.target.value })} /></label>
     <label className="block font-medium"><span className="flex items-center gap-2"><ListChecks size={17} className="text-slate-400" />준비·제출 절차</span><textarea rows={3} placeholder="한 줄에 하나씩 적어주세요." className={`${inputStyle} resize-y leading-relaxed font-normal`} value={(details.preparation ?? []).join('\n')} onChange={e => setDetails({ ...details, preparation: e.target.value.split('\n') })} /></label>
     {!!card.task?.subtasks?.length && <ul className="space-y-2 rounded-xl bg-slate-50 p-4">{card.task.subtasks.filter(t => !t.discarded).map(t => <li key={t.id}>{t.done ? '완료' : '할 일'} · {t.text}</li>)}</ul>}
+    {details.intake_origin && <p className="text-xs font-medium text-slate-500">등록 출처: {details.intake_origin === 'mail' ? '받은 메일' : '사용자 요청'}</p>}
     <label className="block font-medium"><span className="flex items-center gap-2"><Link2 size={17} className="text-slate-400" />원문·안내 링크</span><div className="relative"><input type="url" placeholder="https://" className={`${inputStyle} pr-12 font-normal`} value={details.source_url ?? ''} onChange={e => setDetails({ ...details, source_url: e.target.value })} />{/^https?:\/\//.test(details.source_url ?? '') && <a href={details.source_url} target="_blank" rel="noopener noreferrer" aria-label="안내 원문 열기" className="absolute right-3 top-5 rounded-lg p-1 text-violet-600 hover:bg-violet-100"><ArrowUpRight size={18} /></a>}</div></label>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-5">{onEditGoal && <button type="button" onClick={onEditGoal} className="mr-auto rounded-xl px-3 py-2 text-slate-500 hover:bg-slate-50">이름·기간 수정</button>}{!uncertain && <button type="button" onClick={onSelectDate} className="rounded-xl px-3 py-2 text-slate-500 hover:bg-slate-50">날짜 보기</button>}<button type="button" onClick={() => { try { onSave(validateScheduleDetails(details)) } catch (err) { setError(err instanceof Error ? err.message : '상세 내용을 확인하세요.') } }} className="rounded-xl bg-[var(--purple)] px-5 py-2.5 font-semibold text-white shadow-sm transition hover:opacity-90">저장</button></div>

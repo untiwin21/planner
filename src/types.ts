@@ -67,6 +67,8 @@ export interface ScheduleDetails {
   description?: string
   preparation?: string[]
   source_url?: string
+  /** Assistant import provenance; does not contain a mailbox address or message body. */
+  intake_origin?: 'mail' | 'user'
   checked_at?: string
   result?: 'unknown' | 'passed' | 'failed'
   dependencies?: { id: string; requirement: 'completed' | 'passed' }[]
@@ -89,6 +91,8 @@ export interface Task {
   /** Explicit override for the important-events weekly card. */
   important?: boolean
   schedule_details?: ScheduleDetails
+  /** Digest of the original import, preserved when the user edits a schedule. */
+  intake_fingerprint?: string
   /** Legacy single start-time field kept for existing data. */
   time?: string
   /** Start/end are local wall-clock values in HH:mm format. */

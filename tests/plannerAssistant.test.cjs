@@ -72,6 +72,44 @@ const { runAssistantTool: run, createAssistantRunner } = load(path.resolve('src/
 const { findScheduleConflicts: conflicts, validDate } = load(path.resolve('src/lib/scheduleConflicts.ts'))
 const { upsertDayEntry } = load(path.resolve('src/lib/syncService.ts'), true)
 ;(async () => {
+  {
+  const mail = {
+    date: '2026-09-30', kind: 'schedule', text: '면접',
+    start_time: '08:30', end_time: '09:30',
+    schedule_details: { source_url: 'https://mail.google.com/mail/u/0/#all/message1' },
+    intake: { kind: 'mail', account_key: 'career-mailbox', record_key: 'message1', item_key: 'interview' },
+  }
+  const first = await run('planner_save_task', mail)
+  assert.equal(first.saved, true)
+  assert.match(first.task.id, /^intake-[a-f0-9]{64}$/)
+  assert.equal(first.task.schedule_details.intake_origin, 'mail')
+  assert.equal(first.task.schedule_details.visibility, 'public')
+  assert.ok(!JSON.stringify(first).includes('career-mailbox'), 'internal mailbox key is not stored or returned')
+  assert.equal((await run('planner_save_task', mail)).existing, true)
+  assert.equal(rows[0].meta._tasks[0].history.length, 1, 'retry does not add history')
+  const edited = await run('planner_save_task', { date: mail.date, task_id: first.task.id, text: '내가 고친 제목', expected_updated_at: first.task.updated_at })
+  assert.equal((await run('planner_save_task', mail)).task.text, '내가 고친 제목', 'replay leaves user edit intact')
+  assert.equal((await run('planner_save_task', { ...mail, date: '2026-10-01' })).reason, 'changed')
+  assert.equal((await run('planner_save_task', { ...mail, start_time: '09:00' })).review_required, true)
+  await assert.rejects(run('planner_save_task', { ...mail, allow_conflict: true }), /새 일정/)
+  await assert.rejects(run('planner_save_task', { ...mail, schedule_details: { source_url: 'https://mail.google.com.example.net/mail/?x=1' } }), /HTTPS/)
+  await assert.rejects(run('planner_save_task', { ...mail, end_time: '08:30' }), /시각/)
+  await run('planner_delete_task', { date: mail.date, task_id: first.task.id, expected_updated_at: edited.task.updated_at })
+  assert.equal((await run('planner_save_task', mail)).reason, 'deleted', 'retry never resurrects a deleted import')
+  const deadline = { date: mail.date, kind: 'deadline', text: '서류 제출', schedule_details: { due_time: '14:00' },
+    intake: { kind: 'user', record_key: 'user-message1', item_key: 'submit' } }
+  const user = await run('planner_save_task', deadline)
+  assert.equal(user.task.schedule_details.intake_origin, 'user')
+  assert.equal(user.task.schedule_details.visibility, 'private')
+  assert.equal(user.task.schedule_details.due_time, '14:00')
+  assert.equal(user.task.start_time, undefined)
+  const otherAccount = await run('planner_save_task', { ...mail, intake: { ...mail.intake, account_key: 'school-mailbox' } })
+  assert.notEqual(otherAccount.task.id, first.task.id)
+  const sameDay = { ...deadline, text: '동시 등록', intake: { ...deadline.intake, item_key: 'another' } }
+  const parallel = await Promise.all([run('planner_save_task', sameDay), createAssistantRunner(db, 'owner')('planner_save_task', sameDay)])
+  assert.equal(parallel.filter(x => x.existing).length, 1, 'concurrent same-day retry cannot duplicate a record')
+  rows = []; queryLog = []; syncCalls = 0
+  }
   const morning = { routine_id: 'morning', name: '모닝루틴', start_time: '06:30', duration_min: 30, period: 'morning', description: '양치 → 머리 감기 → 외출복 환복 → 거실 스트레칭 & 명상' }
   await assert.rejects(run('planner_add_routine', { ...morning, duration_min: -1 }), /소요시간/)
   await assert.rejects(run('planner_add_routine', { ...morning, days_of_week: [7] }), /요일/)
