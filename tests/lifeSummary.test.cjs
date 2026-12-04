@@ -42,3 +42,16 @@ assert.equal(lifeSummary({ meta:{sleep:0,condition:1}, tasks:[] }).sleep, 0)
 assert.equal(lifeSummary({ meta:{sleep:1500,condition:6},tasks:[] }).condition, null)
 assert.equal(lifeSummary({ meta:{},tasks:[row('missing',{duration_min:30})] }).totals, null)
 console.log('PASS: Planner LIFE paired timeline, missing values, linked goals and sleep/condition')
+
+const { deskLifeRange, summarizeDeskLife } = requireTS(path.join(root, 'lib/visionDeskSummary.ts'))
+const range = deskLifeRange(Date.parse('2026-12-06T15:00:00Z'))
+assert.deepEqual(range, {from:'2026-11-30',to:'2026-12-06'})
+const second = {date:'2026-12-05', meta: {sleep: 0, condition: null, note: 'private note'}, tasks: []}
+const summary = summarizeDeskLife(range, [fixture, second, {...second,date:'2026-12-07'}], goals)
+assert.deepEqual(summary, { ...range,
+  sleep:{meanMinutes:225,days:2}, condition:{mean:3,days:1},
+  timeline:{paired:2,plannedMinutes:45,actualMinutes:60},
+})
+assert.deepEqual(summarizeDeskLife(range, [], []).timeline, {paired:0,plannedMinutes:null,actualMinutes:null})
+assert.equal(JSON.stringify(summary).includes('private note'), false)
+console.log('PASS: KST completed week, aggregate only, explicit zero vs missing')

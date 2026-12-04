@@ -1,14 +1,11 @@
 'use client'
-import Link from 'next/link'
-import { useState, useMemo, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, Plus, X, LogOut } from 'lucide-react'
-import { addWeeks, subWeeks, parseISO } from 'date-fns'
-import { getWeekDays, formatDate, formatMonth } from '@/lib/dates'
+import { useState, useEffect } from 'react'
+import { Plus, X, LogOut } from 'lucide-react'
+import { parseISO } from 'date-fns'
+import { formatDate, formatMonth } from '@/lib/dates'
 import { usePlanrStore } from '@/hooks/usePlanrStore'
 import { WeekOverview } from '@/components/weekly/WeekOverview'
 import { PlannerAssistantBridge } from '@/components/assistant/PlannerAssistantBridge'
-import { Card } from '@/components/ui'
-import { WeeklySummary } from '@/components/review/WeeklySummary'
 import clsx from 'clsx'
 import { useUserId } from '@/context/UserContext'
 import { supabase } from '@/lib/supabase'
@@ -24,10 +21,9 @@ import { isStandaloneScheduleCard } from '@/lib/scheduleCards'
 export default function Home() {
   const userId = useUserId()
   const [user, setUser] = useState<any>(null)
-  const [weekBase, setWeekBase] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState(formatDate(new Date()))
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null)
-  const [view, setView] = useState<'today' | 'schedule' | 'week'>('today')
+  const [view, setView] = useState<'today' | 'schedule'>('today')
 
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [qaTaskText, setQaTaskText] = useState('')
@@ -39,7 +35,6 @@ export default function Home() {
 
   const { syncReady, ...store } = usePlanrStore(userId)
   const planGoals = store.goals.filter(g => !isStandaloneScheduleCard(g))
-  const weekDays = useMemo(() => getWeekDays(weekBase), [weekBase])
   const selectedEntry = store.getDay(selectedDate)
   const editingGoal = editingGoalId ? store.goals.find(g => g.id === editingGoalId) ?? null : null
   useEffect(() => {
@@ -93,14 +88,9 @@ export default function Home() {
         setRoutineStatus={store.setRoutineStatus}
         deleteRoutine={store.deleteRoutine}
         toggleGoalTask={store.toggleGoalTask}
-        addGoalTask={store.addGoalTask}
-        deleteGoalTask={store.deleteGoalTask}
         addGoal={store.addGoal}
-        deleteGoal={store.deleteGoal}
         linkGoalTask={store.linkGoalTask}
         unlinkGoalTask={store.unlinkGoalTask}
-        getWeeklyReview={store.getWeeklyReview}
-        updateWeeklyReview={store.updateWeeklyReview}
         addCategory={store.addGlobalCategory}
         deleteCategory={store.deleteGlobalCategory}
         updateGoal={store.updateGoal}
@@ -115,30 +105,23 @@ export default function Home() {
           <div className="flex items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold tracking-tight">Planr</h1>
-              <p className="text-sm text-[var(--text-3)] mt-0.5">{formatMonth(view === 'today' ? parseISO(selectedDate) : weekBase)}</p>
+              <p className="text-sm text-[var(--text-3)] mt-0.5">{formatMonth(view === 'today' ? parseISO(selectedDate) : new Date())}</p>
             </div>
             {!syncReady && <p className="text-sm text-[var(--text-3)]">동기화 중...</p>}
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/life" className="whitespace-nowrap px-3 py-1.5 text-sm font-semibold text-[var(--text-2)]">LIFE</Link>
-            <Link href="/personal" className="px-3 py-1.5 text-sm font-semibold text-[var(--text-2)]">개인 도구</Link>
-            <div className="flex items-center gap-1 mr-2 bg-[var(--surface-2)] rounded-[10px] p-0.5">
-              <button onClick={() => { setView('today'); setSelectedDate(formatDate(new Date())) }}
+            <nav aria-label="플래너 메뉴" className="flex items-center gap-1 mr-2 bg-[var(--surface-2)] rounded-[10px] p-0.5">
+              <button aria-current={view === 'today' ? 'page' : undefined} onClick={() => { setView('today'); setSelectedDate(formatDate(new Date())) }}
                 className={clsx('px-3 h-7 rounded-[8px] text-sm font-medium transition-all',
                   view === 'today' ? 'bg-white text-[var(--text)] shadow-sm' : 'text-[var(--text-3)] hover:text-[var(--text-2)]')}>
                 플래너
               </button>
-              <button onClick={() => setView('schedule')}
+              <button aria-current={view === 'schedule' ? 'page' : undefined} onClick={() => setView('schedule')}
                 className={clsx('px-3 h-7 rounded-[8px] text-sm font-medium transition-all',
                   view === 'schedule' ? 'bg-white text-[var(--text)] shadow-sm' : 'text-[var(--text-3)] hover:text-[var(--text-2)]')}>
                 일정
               </button>
-              <button onClick={() => setView('week')}
-                className={clsx('px-3 h-7 rounded-[8px] text-sm font-medium transition-all',
-                  view === 'week' ? 'bg-white text-[var(--text)] shadow-sm' : 'text-[var(--text-3)] hover:text-[var(--text-2)]')}>
-                목표·계획
-              </button>
-            </div>
+            </nav>
 
             {view === 'today' ? (
               selectedDate !== formatDate(new Date()) && (
@@ -147,21 +130,6 @@ export default function Home() {
                   오늘로
                 </button>
               )
-            ) : view === 'week' ? (
-              <>
-                <button onClick={() => setWeekBase(subWeeks(weekBase, 1))}
-                  className="w-8 h-8 rounded-[8px] flex items-center justify-center hover:bg-white border border-transparent hover:border-[var(--border)] transition-all">
-                  <ChevronLeft size={16} />
-                </button>
-                <button onClick={() => setWeekBase(new Date())}
-                  className="px-3 h-8 rounded-[8px] text-sm font-medium hover:bg-white border border-transparent hover:border-[var(--border)] transition-all text-[var(--text-2)]">
-                  이번 주
-                </button>
-                <button onClick={() => setWeekBase(addWeeks(weekBase, 1))}
-                  className="w-8 h-8 rounded-[8px] flex items-center justify-center hover:bg-white border border-transparent hover:border-[var(--border)] transition-all">
-                  <ChevronRight size={16} />
-                </button>
-              </>
             ) : null}
             {user && (
               <div className="flex items-center gap-2 ml-2">
@@ -209,12 +177,16 @@ export default function Home() {
                     onSetRoutineStatus={store.setRoutineStatus}
                     onDeleteRoutine={store.deleteRoutine}
                   />
+                  {planGoals.length > 0 && <details className="rounded-xl border border-[var(--border)] bg-white p-3">
+                    <summary className="cursor-pointer text-sm font-semibold">기존 단기 목표 관리</summary>
+                    <ul className="mt-2 space-y-1">{planGoals.map(goal => <li key={goal.id}><button type="button" className="px-2 py-1 text-sm text-[var(--purple)]" onClick={() => setEditingGoalId(goal.id)}>{goal.title}</button></li>)}</ul>
+                  </details>}
               </>
             ) : (
               <>
                 {view === 'schedule' && <p className="mb-1 mt-3 text-sm text-[var(--text-3)]">메일과 직접 알려준 일정, 데드라인을 한곳에서 확인합니다. 카드 상세에서 원문을 확인할 수 있어요.</p>}
                 <FourWeekScheduleCards
-                  dedicatedSchedule={view === 'schedule'}
+                  dedicatedSchedule
                   goals={store.goals}
                   days={store.days}
                   onSelectDate={date => { setSelectedDate(date); setView('today') }}
@@ -224,9 +196,6 @@ export default function Home() {
                   onUpdateTask={store.updateTask}
                   onEditGoal={setEditingGoalId}
                 />
-                {view === 'week' && <Card className="p-5">
-                  <WeeklySummary weekDays={weekDays} goals={planGoals} days={store.days} routines={store.routines} logs={store.logs} />
-                </Card>}
               </>
             )}
           </div>

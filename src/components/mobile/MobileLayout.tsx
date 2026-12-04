@@ -5,7 +5,7 @@ import type { DayEntry, Category, ShortGoal, Routine, RoutineConfig, RoutineLog,
 import { BottomTabBar, type MobileTab } from './BottomTabBar'
 import { MobileToday } from './MobileToday'
 import { FourWeekScheduleCards } from '@/components/weekly/FourWeekScheduleCards'
-import { MobileWeekly } from './MobileWeekly'
+import { ShortGoalEditModal } from '@/components/weekly/ShortGoalEditModal'
 
 interface Props {
   days: DayEntry[]
@@ -27,14 +27,9 @@ interface Props {
   setRoutineStatus: (id: string, status: RoutineStatus) => void
   deleteRoutine: (id: string) => void
   toggleGoalTask: (goalId: string, taskId: string) => void
-  addGoalTask: (goalId: string, catId: string, text: string) => void
-  deleteGoalTask: (goalId: string, taskId: string) => void
   addGoal: (g: Omit<ShortGoal, 'id'>) => void
-  deleteGoal: (id: string) => void
   linkGoalTask: (date: string, taskId: string) => void
   unlinkGoalTask: (date: string, taskId: string) => void
-  getWeeklyReview: (weekKey: string) => string
-  updateWeeklyReview: (weekKey: string, content: string) => void
   addCategory: (category: Omit<Category, 'id'>) => void
   deleteCategory: (categoryId: string) => void
   updateGoal: (goalId: string, patch: Partial<ShortGoal>) => void
@@ -46,27 +41,29 @@ export function MobileLayout({
   days, goals, longGoals, categories, routines, logs,
   getDay, toggleTask, addTask, updateTask, deleteTask, updateMeta,
   toggleRoutineLog, updateRoutineLog, addRoutine, updateRoutine, setRoutineStatus, deleteRoutine,
-  toggleGoalTask, addGoalTask, deleteGoalTask,
-  addGoal, deleteGoal, linkGoalTask, unlinkGoalTask,
-  getWeeklyReview, updateWeeklyReview,
+  toggleGoalTask,
+  addGoal, linkGoalTask, unlinkGoalTask,
   addCategory, deleteCategory, updateGoal,
 }: Props) {
   const [activeTab, setActiveTab] = useState<MobileTab>('today')
   const [selectedDate, setSelectedDate] = useState(formatDate(new Date()))
   const todayEntry = getDay(selectedDate)
+  const planGoals = goals.filter(g => !isStandaloneScheduleCard(g))
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null)
+  const editingGoal = goals.find(g => g.id === editingGoalId) ?? null
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       {/* Tab content */}
       <div className="overflow-y-auto" style={{ minHeight: '100svh' }}>
-        {activeTab === 'today' && (
+        {activeTab === 'today' && (<>
           <MobileToday
             key={selectedDate}
             days={days}
             date={selectedDate}
             entry={todayEntry}
             categories={categories}
-            goals={goals.filter(g => !isStandaloneScheduleCard(g))}
+            goals={planGoals}
             longGoals={longGoals}
             routines={routines}
             logs={logs}
@@ -89,7 +86,11 @@ export function MobileLayout({
             onAddCategory={addCategory}
             onDeleteCategory={deleteCategory}
           />
-        )}
+          {planGoals.length > 0 && <details className="mx-4 mb-24 rounded-xl border border-[var(--border)] bg-white p-3">
+            <summary className="cursor-pointer text-sm font-semibold">기존 단기 목표 관리</summary>
+            <ul className="mt-2 space-y-1">{planGoals.map(goal => <li key={goal.id}><button type="button" className="px-2 py-1 text-sm text-[var(--purple)]" onClick={() => setEditingGoalId(goal.id)}>{goal.title}</button></li>)}</ul>
+          </details>}
+        </>)}
         {activeTab === 'schedule' && (
           <main className="px-3 pb-24 pt-4">
             <h1 className="mb-1 text-xl font-bold">일정</h1>
@@ -97,25 +98,13 @@ export function MobileLayout({
             <FourWeekScheduleCards dedicatedSchedule goals={goals} days={days}
               onSelectDate={d => { setSelectedDate(d); setActiveTab('today') }}
               onAddGoal={addGoal} onAddTask={addTask}
-              onUpdateGoal={updateGoal} onUpdateTask={updateTask} />
+              onUpdateGoal={updateGoal} onUpdateTask={updateTask} onEditGoal={setEditingGoalId} />
           </main>
         )}
-        {activeTab === 'weekly' && (
-          <MobileWeekly
-            routines={routines}
-            logs={logs}
-            selectedDate={selectedDate}
-            days={days}
-            goals={goals}
-            onSelectDate={d => { setSelectedDate(d); setActiveTab('today') }}
-            onAddGoal={addGoal}
-            onAddTask={addTask}
-            onUpdateGoal={updateGoal}
-            onUpdateTask={updateTask}
-          />
-        )}
+
       </div>
 
+      <ShortGoalEditModal goal={editingGoal} onClose={() => setEditingGoalId(null)} onSave={updateGoal} />
       {/* Bottom tab bar */}
       <BottomTabBar activeTab={activeTab} onTabChange={setActiveTab} />
     </div>

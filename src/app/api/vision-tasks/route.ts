@@ -5,6 +5,8 @@ import { createVisionPlanStore, createVisionHoursStore, PlanDocumentConflict } f
 import { readVisionAssessment } from '@/lib/visionAssessmentRead'
 import { readHoursSummary, readHoursTasks } from '@/lib/visionHoursRead'
 
+import { readDeskLife, readDeskSchedule, readDeskFeedback } from '@/lib/visionDeskSummary'
+
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 const VISION = 'https://vision-board-navy.vercel.app',
@@ -126,6 +128,11 @@ export async function POST(request: Request) {
     }
     const access = await credential(request, db, owner)
     if (!access) return reply(request, { error: 'Reconnect Planner' }, 401)
+    if (Object.keys(body).length === 1) {
+      if (body.op === 'life-summary-read') return reply(request, await readDeskLife(db, owner))
+      if (body.op === 'schedule-summary-read') return reply(request, await readDeskSchedule(db, owner))
+      if (body.op === 'assistant-feedback-read') return reply(request, await readDeskFeedback(db, owner))
+    }
     if (body.op === 'hours-read' && Object.keys(body).length === 1) {
       const state = await createVisionHoursStore(db, owner).read()
       const document = state.document ?? { version: 1, goals: [] }

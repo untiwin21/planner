@@ -26,7 +26,6 @@ import { isRoutineScheduledOn } from '@/lib/routineSchedule'
 import { RoutineSidebar } from '@/components/routine/RoutineSidebar'
 import { DayReviewPanel } from '@/components/today/DayReviewPanel'
 import { WeekOverview } from '@/components/weekly/WeekOverview'
-import { AssistantReviewPanel } from '@/components/today/AssistantReviewPanel'
 
 interface Props {
   days: DayEntry[]
@@ -246,7 +245,25 @@ export function MobileToday(props: Props) {
 
       <main className="px-4 pt-4">
         <WeekOverview days={days} goals={goals} selectedDate={date} onSelectDate={onDateChange} />
-        <AssistantReviewPanel date={date} meta={entry.meta} onMetaChange={onMetaChange} />
+        <details className="rounded-xl border border-[var(--border)] bg-white p-3">
+          <summary className="cursor-pointer text-sm font-semibold">수면·컨디션 기록</summary>
+          <form key={date + ':' + (entry.meta.sleep ?? '') + ':' + (entry.meta.condition ?? '')} className="mt-3 flex flex-wrap items-end gap-3" onSubmit={event => {
+            event.preventDefault()
+            const data = new FormData(event.currentTarget)
+            const hours = String(data.get('hours') ?? ''), minutes = String(data.get('minutes') ?? '')
+            const condition = String(data.get('condition') ?? '')
+            const sleep = hours || minutes ? Number(hours) * 60 + Number(minutes) : null
+            if (sleep !== null && (!Number.isInteger(sleep) || sleep < 0 || sleep > 1440)) return
+            const level = condition === '' ? null : Number(condition)
+            if (level !== null && (!Number.isInteger(level) || level < 1 || level > 5)) return
+            onMetaChange({ sleep, condition: level })
+          }}>
+            <label className="grid gap-1 text-xs">수면 시간<input name="hours" aria-label="수면 시간" type="number" min="0" max="24" step="1" className="w-16 rounded-lg border p-2" defaultValue={entry.meta.sleep == null ? '' : Math.floor(entry.meta.sleep / 60)} /></label>
+            <label className="grid gap-1 text-xs">수면 분<input name="minutes" aria-label="수면 분" type="number" min="0" max="59" step="1" className="w-16 rounded-lg border p-2" defaultValue={entry.meta.sleep == null ? '' : entry.meta.sleep % 60} /></label>
+            <label className="grid gap-1 text-xs">컨디션<select name="condition" className="rounded-lg border p-2" defaultValue={entry.meta.condition ?? ''}><option value="">미기록</option>{[1, 2, 3, 4, 5].map(level => <option key={level} value={level}>{level} / 5</option>)}</select></label>
+            <button type="submit" className="rounded-lg bg-[var(--purple)] px-3 py-2 text-xs font-bold text-white">저장</button>
+          </form>
+        </details>
         <DayReviewPanel date={date} meta={entry.meta} onMetaChange={onMetaChange} compact />
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
