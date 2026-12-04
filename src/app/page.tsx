@@ -120,6 +120,7 @@ export default function Home() {
             {!syncReady && <p className="text-sm text-[var(--text-3)]">동기화 중...</p>}
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/life" className="whitespace-nowrap px-3 py-1.5 text-sm font-semibold text-[var(--text-2)]">LIFE</Link>
             <Link href="/personal" className="px-3 py-1.5 text-sm font-semibold text-[var(--text-2)]">개인 도구</Link>
             <div className="flex items-center gap-1 mr-2 bg-[var(--surface-2)] rounded-[10px] p-0.5">
               <button onClick={() => { setView('today'); setSelectedDate(formatDate(new Date())) }}

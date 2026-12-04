@@ -1,5 +1,6 @@
 'use client'
-import { CalendarDays, ListChecks, Sun } from 'lucide-react'
+import { CalendarDays, HeartPulse, ListChecks, Sun } from 'lucide-react'
+import Link from 'next/link'
 import clsx from 'clsx'
 
 export type MobileTab = 'today' | 'schedule' | 'weekly'
@@ -38,6 +39,10 @@ export function BottomTabBar({ activeTab, onTabChange }: Props) {
             </button>
           )
         })}
+        <Link href="/life" className="flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[var(--text-3)]">
+          <HeartPulse size={20} strokeWidth={1.8} />
+          <span className="text-[10px] font-medium">LIFE</span>
+        </Link>
       </div>
     </nav>
   )

@@ -141,9 +141,18 @@ export async function POST(request: Request) {
     if (body.op === 'plan-write') return reply(request, await plans.write(body))
     if (
       body.op === 'assessment-read' &&
-      Object.keys(body).every((k) => ['op', 'cycleStart'].includes(k))
-    )
-      return reply(request, { assessment: await readVisionAssessment(db, owner, body.cycleStart) })
+      Object.keys(body).every((k) => ['op', 'cycleStart', 'projection'].includes(k))
+    ) {
+      if (body.projection !== undefined && body.projection !== 'studyStart')
+        return reply(request, { error: 'Invalid projection' }, 400)
+      const assessment = await readVisionAssessment(db, owner, body.cycleStart)
+      if (body.projection === 'studyStart') {
+        const weeks = Object.fromEntries(Object.entries(assessment.weeks).map(([week, metrics]) =>
+          [week, { studyStart: (metrics as { studyStart: unknown }).studyStart }]))
+        return reply(request, { assessment: { weeks } })
+      }
+      return reply(request, { assessment })
+    }
     if (
       JSON.stringify(body).length >
       (body.op === 'sync' && Array.isArray(body.task?.subtasks) ? 512000 : 65536)

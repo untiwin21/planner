@@ -36,7 +36,7 @@ export function estimatedMinutes(task: Task): number | null {
   if (typeof task.duration_min === 'number' && Number.isFinite(task.duration_min) && task.duration_min > 0) return task.duration_min
   return minutes(task.start_time ?? task.time, task.end_time)
 }
-function dayTasks(entry: DayEntry | undefined, goals: ShortGoal[]): Task[] {
+export function dayTasks(entry: DayEntry | undefined, goals: ShortGoal[]): Task[] {
   if (!entry) return []
   const items = new Map(entry.tasks.map(t => [t.id, t]))
   const linkedTasks = new Set(entry.meta.linkedGoalTaskIds ?? [])
