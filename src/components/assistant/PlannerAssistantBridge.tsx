@@ -1,5 +1,7 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Sparkles, X } from 'lucide-react'
+import { AssistantActions } from './AssistantActions'
 import { assistantTools, runAssistantTool, type AssistantToolName } from '@/lib/plannerAssistant'
 import { koreaToday, shiftDate } from '@/lib/scheduleConflicts'
 
@@ -9,6 +11,8 @@ interface ModelContext {
 }
 /** Browser-bound tools reuse Supabase Auth + RLS. No credentials leave the page. */
 export function PlannerAssistantBridge({ userId, syncReady }: { userId: string; syncReady: boolean }) {
+  const drawer = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [state, setState] = useState('연결 확인 중')
   const [from, setFrom] = useState(koreaToday)
   const [to, setTo] = useState(() => shiftDate(koreaToday(), 6))
@@ -56,8 +60,17 @@ export function PlannerAssistantBridge({ userId, syncReady }: { userId: string; 
     catch (error) { setResult(error instanceof Error ? error.message : '실행 실패') }
     finally { setBusy(false) }
   }
-  return <details className="mx-4 mt-3 mb-2 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm">
-    <summary className="cursor-pointer font-medium">ChatGPT 연동 · {state}</summary>
+  return <>
+    <button ref={trigger} type="button" onClick={() => drawer.current?.showModal()} className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full border border-[var(--border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--purple)] shadow-md md:bottom-6 md:right-6"><Sparkles aria-hidden="true" size={17}/> Planner 비서</button>
+    <dialog ref={drawer} aria-labelledby="planner-drawer-title" onClose={() => trigger.current?.focus()} className="fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-y-auto border-l border-[var(--border)] bg-white p-0 text-[var(--text)] shadow-2xl backdrop:bg-black/25 sm:max-w-[28rem]">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-white px-4 py-3">
+        <div><h2 id="planner-drawer-title" className="text-lg font-semibold">Planner 비서</h2><p className="text-xs text-[var(--text-2)]">{state} · 한국 시간</p></div>
+        <button type="button" aria-label="Planner 비서 닫기" onClick={() => drawer.current?.close()} className="rounded-lg border border-[var(--border)] p-3"><X size={18} aria-hidden="true"/></button>
+      </div>
+      <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <AssistantActions ready={!!userId && syncReady} />
+        <details className="mt-5 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm">
+    <summary className="cursor-pointer font-medium">ChatGPT 연동 도구</summary>
     <p className="mt-2 text-[var(--text-2)]">이 대화에서 일정 조회·등록·수정과 하루 피드백을 요청할 수 있습니다. 첫 연결에는 이 브라우저에서 Planner 로그인이 필요합니다.</p>
     <div className="mt-3 flex flex-wrap items-end gap-2">
       <label>조회 시작일<input aria-label="조회 시작일" type="date" value={from} onChange={e => setFrom(e.target.value)} className="block rounded border p-2" /></label>
@@ -76,5 +89,8 @@ export function PlannerAssistantBridge({ userId, syncReady }: { userId: string; 
       }} className="mt-2 rounded bg-[var(--purple)] px-3 py-2 text-white disabled:opacity-40">명령 실행</button>
     </details>
     {result && <pre aria-label="Planner 실행 결과" className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-[var(--surface-2)] p-3 text-sm">{result}</pre>}
-  </details>
+        </details>
+      </div>
+    </dialog>
+  </>
 }
