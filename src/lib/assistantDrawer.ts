@@ -5,12 +5,12 @@ export type DrawerKind = 'schedule' | 'deadline' | 'task'
 export type DrawerDraft = { kind: DrawerKind; date: string; title: string; start: string; end: string }
 type Parsed = { draft: DrawerDraft } | { range: { from: string; to: string } }
 const datePattern = /^(오늘|내일|모레|\d{4}-\d{2}-\d{2})(?:\s+|$)/
-const token = '(?:(?:오전|오후)\\s*)?(?:\\d{1,2}:\\d{2}|\\d{1,2}시(?:\\s*\\d{1,2}분)?)'
+const token = '(?:(?:오전|오후)\\s*)?(?:\\d{1,2}:\\d{2}|\\d{1,2}시(?:\\s*(?:\\d{1,2}분|반))?)'
 const timePattern = new RegExp('^('+token+')(?:\\s*(?:~|–|-|부터)\\s*('+token+')(?:까지)?)?(?:\\s+|$)')
 export function clock(text: string, inherited?: string): string {
-  const match = /^(?:(오전|오후)\s*)?(\d{1,2})(?::(\d{2})|시(?:\s*(\d{1,2})분)?)$/.exec(text.trim())
+  const match = /^(?:(오전|오후)\s*)?(\d{1,2})(?::(\d{2})|시(?:\s*(?:(\d{1,2})분|(반)))?)$/.exec(text.trim())
   if (!match) throw new Error('시간을 확인해 주세요.')
-  const [, period, hours, a, b] = match
+  const [, period, hours, a, b, half] = match
   let hour = Number(hours)
   const meridian = period ?? (text.includes('시') ? inherited : undefined)
   if (!meridian && text.includes('시') && hour >= 1 && hour <= 12) throw new Error('오전·오후를 적거나 24시간제(예: 15:00)를 사용해 주세요.')
@@ -18,7 +18,7 @@ export function clock(text: string, inherited?: string): string {
     if (hour < 1 || hour > 12) throw new Error('오전·오후 시간은 1시부터 12시까지예요.')
     hour = hour % 12 + (meridian === '오후' ? 12 : 0)
   }
-  const value = String(hour).padStart(2, '0') + ':' + String(Number(a ?? b ?? 0)).padStart(2, '0')
+  const value = String(hour).padStart(2, '0') + ':' + String(Number(a ?? b ?? (half ? 30 : 0))).padStart(2, '0')
   if (!validTime(value)) throw new Error('시간을 확인해 주세요.')
   return value
 }
@@ -45,7 +45,15 @@ export function parseDrawerCommand(raw: string, today: string): Parsed {
   const start = tm ? clock(tm[1]) : ''
   const end = tm?.[2] ? clock(tm[2], /오전|오후/.exec(tm[1])?.[0]) : ''
   const title = (tm ? rest.slice(tm[0].length) : rest).trim()
-  if (!title || title.length > 200 || (!tm && /^\d{1,2}(?::|시)/.test(rest))) throw new Error('제목과 시간을 확인해 주세요.')
+  // A range with a broken/missing endpoint must not degrade to an untimed or
+  // start-only event. Treat leftover time syntax as a clarification, not a title.
+  const looksLikeTime = /^(?:(?:오전|오후)\s*(?=\d|\s|$)|\d{1,2}(?::|시(?=\s|\d|반|$)))/
+  const leftoverRange = /^(?:[~–—〜-]|(?:부터|까지|에서|반|\d{1,2}분)(?:\s|$))/
+  const missingMinuteUnit = tm && (tm[2] ?? tm[1]).endsWith('시') && /^\d{1,2}(?:\s|$)/.test(title)
+  if ((!tm && looksLikeTime.test(rest)) || (tm && (leftoverRange.test(title) || looksLikeTime.test(title))) || missingMinuteUnit) {
+    throw new Error('시간 구간을 확인해 주세요. 예: 오후 1시 반~2시 45분 또는 13:30~14:45')
+  }
+  if (!title || title.length > 200) throw new Error('제목과 시간을 확인해 주세요.')
   const draft = { kind, date, title, start, end }
   validateDrawerDraft(draft)
   return { draft }
